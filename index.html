@@ -765,7 +765,7 @@ V.buch=function(el,arg){
   const read=BUCH.filter(c=>S.book[c.key]).length;
   const last=S.lastChap!==null&&BUCH.find(c=>c.key===S.lastChap);
   el.innerHTML=`<div class="stack"><h2>Das Kärntner Jagdgesetz in Wort und Bild</h2>
-  <p class="muted" style="margin:0">Helmut Arbeiter, 3. Auflage – Lehrbuch der Kärntner Jägerschaft. Lernfassung zu S. 13–252: Zusammenfassung in eigenen Worten mit dem Gesetzestext aus dem K-JG, kein Buchtext. Die Seitenzahlen zeigen, wo das Thema im Buch steht. S. 153, 186 und 250 fehlen noch. Jedes Kapitel kann vorgelesen werden (▶ Vorlesen, funktioniert auch offline). ${read}/${BUCH.length} Kapitel gelesen.</p>
+  <p class="muted" style="margin:0">Helmut Arbeiter, 3. Auflage – Lehrbuch der Kärntner Jägerschaft. Lernfassung zu S. 13–252: Zusammenfassung in eigenen Worten mit dem Gesetzestext aus dem K-JG, kein Buchtext. Die Seitenzahlen zeigen, wo das Thema im Buch steht. S. 153 fehlt noch. Jedes Kapitel kann vorgelesen (▶ Vorlesen, funktioniert auch offline) oder als Text kopiert werden (Kopieren), etwa zum Einfügen in Claude. ${read}/${BUCH.length} Kapitel gelesen.</p>
   ${last?`<button class="btn primary" id="cont">Weiterlesen: ${esc(last.nr?last.nr+'. ':'')}${esc(last.title)}</button>`:''}
   <input type="search" id="bs" placeholder="Im Buch suchen (z. B. Abwurfstangen, Pachtzins)" value="${esc(bq)}"><div id="bres"></div>
   <div id="blist">${parts.map(pt=>`<h3 style="margin:10px 0 6px">${pt.part?esc(pt.part+'. '+pt.title):'Einleitung'}</h3><div class="list">${pt.chaps.map(c=>`<button class="item" data-c="${c.i}"><span class="id">${c.nr?c.nr+'.':'–'}</span><span>${esc(c.title)}<br><span class="muted" style="font-size:.85rem">${c.sum?'Lernfassung · ':''}ab S. ${c.pg} · ${c.blocks.filter(b=>b.k==='q').length?c.blocks.filter(b=>b.k==='q').length+' Prüfungsfrage'+(c.blocks.filter(b=>b.k==='q').length>1?'n':''):'ohne Prüfungsfrage'}</span></span><span class="learned">${S.book[c.key]?'✓':''}</span></button>`).join('')}</div>`).join('')}</div></div>`;
@@ -801,7 +801,7 @@ function showChap(el,i){
   const resume=S.ttsPos&&S.ttsPos.key===c.key&&S.ttsPos.bi>0?c.blocks[S.ttsPos.bi]:null;
   el.innerHTML=`<div class="crumbs"><button data-back>Buch</button><span>›</span><span>${c.part?esc(c.part+'. '+c.partTitle):'Einleitung'}</span></div>
   <article class="para card bk" data-chap="${i}"><div class="eyebrow">${c.sum?'Lernfassung zu Arbeiter':'Arbeiter'} · ab S. ${c.pg}</div><h2 data-bi="-1">${c.nr?c.nr+'. ':''}${esc(c.title)}</h2>
-  <div class="row" style="margin:10px 0 4px"><button class="btn small primary" id="say">▶ Vorlesen</button>${resume?`<button class="btn small" id="sayon">▶ Weiterhören ab S. ${resume.pg}</button>`:''}</div>${c.sum?'<p class="muted" style="font-size:.9rem">Lernfassung: Zusammenfassung in eigenen Worten, kein Buchtext. Gesetzesstellen stammen aus der aktuellen Fassung des K-JG und können von der 3. Auflage des Buches abweichen. Die Seitenzahlen zeigen, wo das Thema im Buch steht.</p>':''}${body}
+  <div class="row" style="margin:10px 0 4px"><button class="btn small primary" id="say">▶ Vorlesen</button><button class="btn small" id="copychap">Kopieren</button>${resume?`<button class="btn small" id="sayon">▶ Weiterhören ab S. ${resume.pg}</button>`:''}</div>${c.sum?'<p class="muted" style="font-size:.9rem">Lernfassung: Zusammenfassung in eigenen Worten, kein Buchtext. Gesetzesstellen stammen aus der aktuellen Fassung des K-JG und können von der 3. Auflage des Buches abweichen. Die Seitenzahlen zeigen, wo das Thema im Buch steht.</p>':''}${body}
   <div class="row" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px"><button class="btn ${S.book[c.key]?'':'primary'}" id="read">${S.book[c.key]?'✓ Als gelesen markiert':'Als gelesen markieren'}</button></div></article>
   <div class="row" style="margin-top:12px;justify-content:space-between">${prev?`<button class="btn small" data-c="${prev.i}">‹ ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="btn small" data-c="${next.i}">${esc(next.title)} ›</button>`:''}</div>`;
   el.querySelector('[data-back]').onclick=()=>render();
@@ -809,6 +809,18 @@ function showChap(el,i){
   el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>nav('gesetz',{doc:'kjg',para:b.dataset.x}));
   el.querySelector('#read').onclick=()=>{ if(S.book[c.key]) delete S.book[c.key]; else S.book[c.key]=1; save(); render({chap:i}); };
   el.querySelector('#say').onclick=()=>ttsStart(i,-1);
+  el.querySelector('#copychap').onclick=e=>{ const btn=e.currentTarget; let lp=0;
+    const out=[(c.part?c.part+'. '+c.partTitle+' – ':'')+(c.nr?c.nr+'. ':'')+c.title,'(Lernfassung zu Arbeiter, Das Kärntner Jagdgesetz in Wort und Bild, ab S. '+c.pg+')',''];
+    c.blocks.forEach(b=>{ if(b.pg!==lp){ out.push('','[S. '+b.pg+']'); lp=b.pg; }
+      if(b.k==='h') out.push('','## '+b.t);
+      else if(b.k==='li') out.push('- '+b.t);
+      else if(b.k==='law') out.push('','Gesetzestext: '+b.t,'');
+      else if(b.k==='q'){ const a=bookAnswer(b); out.push('','Prüfungsfrage: '+b.t); if(a) out.push('Lösung: '+a.b); out.push(''); }
+      else out.push('',b.t); });
+    const txt=out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+    const done=()=>{ btn.textContent='Kopiert ✓'; setTimeout(()=>btn.textContent='Kopieren',2000); };
+    const fb=()=>{ const ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,txt.length); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} ta.remove(); ok?done():toast('Kopieren nicht möglich'); };
+    try{ navigator.clipboard.writeText(txt).then(done,fb); }catch(_){ fb(); } };
   const so=el.querySelector('#sayon'); if(so) so.onclick=()=>ttsStart(i,S.ttsPos.bi);
   // Während der Player offen ist: Tippen auf einen Absatz liest ab dort vor.
   el.querySelector('article').addEventListener('click',e=>{
